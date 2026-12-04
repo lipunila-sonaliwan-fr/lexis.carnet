@@ -312,6 +312,8 @@ fonction HTML_SORTIE(s)
     retourner "<pre class=" + car(34) + "erreur" + car(34) + ">" + html(chaine(s.texte)) + "</pre>"
   cas g = "graphe"
     retourner "<figure>" + SVG_GRAPHE(s, 760, 340) + "</figure>"
+  cas g = "forme"
+    retourner "<figure>" + chaine(s.svg) + "</figure>"
   cas g = "table"
     locale o = {}
     locale total = sisinon(s.total = nul, taille(s.lignes), s.total)
@@ -478,6 +480,11 @@ fonction MARKDOWN_CARNET(dossier_fig, prefixe)
           locale nomf = prefixe + "_fig" + fig + ".svg"
           fichier.ecrire(fichier.joindre(dossier_fig, nomf), SVG_GRAPHE(s, 760, 340))
           inserer "![" + chaine(sisinon(s.titre = nul, "Graphe " + fig, s.titre)) + "](" + nomf + ")" + car(10) dans o
+        cas g = "forme"
+          fig += 1
+          locale nomff = prefixe + "_fig" + fig + ".svg"
+          fichier.ecrire(fichier.joindre(dossier_fig, nomff), chaine(s.svg))
+          inserer "![Forme " + fig + "](" + nomff + ")" + car(10) dans o
         cas g = "table"
           locale t = {}
           inserer "| " + joindre(LISTE_MD(s.colonnes), " | ") + " |" dans t
@@ -606,6 +613,19 @@ retourner
 
 procedure AFFICHER_MD(t)
   ? t
+retourner
+
+procedure AFFICHER_FORME(formes)
+  ? "[forme]"
+retourner
+
+procedure CAMERA(x, y)
+retourner
+
+procedure ZOOM(n)
+retourner
+
+procedure AJUSTE(b)
 retourner
 
 procedure AFFICHER_SQL(s)

@@ -13,6 +13,8 @@
 NB_FIN = faux
 NB_OK = faux
 NB_MAX_LIGNES = 1000
+NB_VUE = {x = 0, y = 0, zoom = 1, ajuste = faux}   && camera(), zoom(), ajuste() : vue des formes
+NB_CORPS = 13                                    && corps du dernier texte d'une forme
 essayer
   ouvrirbase(":memoire:")
 capturer e
@@ -280,4 +282,373 @@ procedure AFFICHER_SQL(s, a1, a2, a3, a4)
   sinon
     AFFICHER_TABLE(r)
   finsi
+retourner
+
+&& ---------------------------------------------------------------- formes
+&& afficher_forme{forme, forme…, [largeur=, hauteur=, fond=, camera = {x, y}, zoom=, ajuste=]}
+&&   forme    = {points, segments, styles}   (ou {points = …, segments = …, styles = …})
+&&   points   = {{x0, y0}, {x1, y1}, …}     plan orthonormé : (0, 0) au centre, x vers la droite,
+&&                                          y vers le haut
+&&   segments = {segment, …}
+&&   segment  = {{a0, a1, …}, {b0, b1, …}, …, [style]}   lignes brisées : numéros de points (le
+&&              premier est 0) ou points {x, y} ; style : numéro dans styles (0 : le premier,
+&&              par défaut) ou table de propriétés
+&&            | {m, "texte", [corps], [style]}            texte au point m
+&&   style    = {couleur=, epaisseur=, trait=, remplissage=, opacite=, corps=, alignement=}
+&& camera(x, y), zoom(n), ajuste([vrai|faux]) : vue des formes suivantes (camera() et zoom()
+&& sans argument : vue d'origine).
+
+procedure CAMERA(x, y)
+  NB_VUE.x = 0
+  NB_VUE.y = 0
+  si x <> nul
+    NB_VUE.x = x
+  finsi
+  si y <> nul
+    NB_VUE.y = y
+  finsi
+retourner
+
+procedure ZOOM(n)
+  NB_VUE.zoom = 1
+  si n <> nul et n > 0
+    NB_VUE.zoom = n
+  finsi
+retourner
+
+procedure AJUSTE(b)
+  NB_VUE.ajuste = b <> faux
+retourner
+
+fonction NB_HEXVAL(h)
+  locale v = 0
+  pour chaque ch dans caracteres(minuscule(h))
+    locale k = position(ch, "0123456789abcdef")
+    si k = 0
+      retourner nul
+    finsi
+    v = v * 16 + k - 1
+  suivant
+retourner v
+
+fonction NB_HEX2(n)
+  locale d = "0123456789abcdef"
+  n = max(0, min(255, arrondi(n)))
+retourner souschaine(d, plancher(n / 16) + 1, 1) + souschaine(d, mod(n, 16) + 1, 1)
+
+&& couleur -> {c = "#rrggbb" ou "none", a = opacité}
+fonction NB_COULEUR(v, defaut)
+  si v = nul
+    retourner NB_COULEUR(defaut, nul)
+  finsi
+  locale t = minuscule(rogner(chaine(v)))
+  si t = "0" ou t = "" ou t = "aucune" ou t = "aucun" ou t = "sans" ou t = "transparent" ou t = "non" ou t = "faux"
+    retourner {c = "none", a = 1}
+  finsi
+  locale noms = {noir = "#000000", blanc = "#ffffff", rouge = "#ff0000", vert = "#008000", bleu = "#0000ff", ;
+                 jaune = "#ffff00", orange = "#ffa500", violet = "#800080", rose = "#ff69b4", gris = "#808080", ;
+                 grisclair = "#d3d3d3", grisfonce = "#404040", marron = "#8b4513", brun = "#8b4513", ;
+                 cyan = "#00ffff", magenta = "#ff00ff", turquoise = "#40e0d0", or = "#ffd700", argent = "#c0c0c0", ;
+                 bleuciel = "#87ceeb", bleumarine = "#000080", vertclair = "#90ee90", vertfonce = "#006400", ;
+                 bordeaux = "#800020", beige = "#f5f5dc", indigo = "#4b0082", olive = "#808000", saumon = "#fa8072"}
+  locale nom = remplacertexte(remplacertexte(t, " ", ""), "-", "")
+  si noms[majuscule(nom)] <> nul
+    retourner {c = noms[majuscule(nom)], a = 1}
+  finsi
+  si commencepar(t, "#")
+    locale h = souschaine(t, 2)
+    si longueur(h) = 3 ou longueur(h) = 4
+      locale l = caracteres(h)
+      h = l[1] + l[1] + l[2] + l[2] + l[3] + l[3] + sisinon(longueur(h) = 4, l[4] + l[4], "")
+    finsi
+    si (longueur(h) = 6 ou longueur(h) = 8) et NB_HEXVAL(h) <> nul
+      locale a = 1
+      si longueur(h) = 8
+        a = NB_HEXVAL(souschaine(h, 7, 2)) / 255
+      finsi
+      retourner {c = "#" + gauche(h, 6), a = a}
+    finsi
+  finsi
+  si commencepar(t, "rgb")
+    locale p1 = position("(", t)
+    locale p2 = position(")", t)
+    si p1 > 0 et p2 > p1
+      locale parts = decouper(souschaine(t, p1 + 1, p2 - p1 - 1), ",")
+      si taille(parts) >= 1 et commencepar(rogner(parts[1]), "#")
+        && rgba(#ff0000, 0.5)
+        locale c0 = NB_COULEUR(rogner(parts[1]), nul)
+        si taille(parts) >= 2
+          c0.a = c0.a * nombre(rogner(parts[2]))
+        finsi
+        retourner c0
+      finsi
+      si taille(parts) >= 3
+        locale a2 = 1
+        si taille(parts) >= 4
+          a2 = nombre(rogner(parts[4]))
+        finsi
+        retourner {c = "#" + NB_HEX2(nombre(rogner(parts[1]))) + NB_HEX2(nombre(rogner(parts[2]))) + ;
+                       NB_HEX2(nombre(rogner(parts[3]))), a = a2}
+      finsi
+    finsi
+  finsi
+  && autre nom de couleur (CSS : steelblue…) : transmis tel quel
+retourner {c = t, a = 1}
+
+&& trait : continu (1), "1-1", "2-5-3-1" (longueurs en pixels : plein, vide, plein…) ou un nom
+fonction NB_TRAIT(v)
+  si v = nul
+    retourner ""
+  finsi
+  locale t = minuscule(rogner(chaine(v)))
+  faire cas
+  cas t = "1" ou t = "continu" ou t = "plein" ou t = ""
+    retourner ""
+  cas t = "pointille" ou t = "pointillé" ou t = "points"
+    retourner "1,3"
+  cas t = "tirets" ou t = "tiret"
+    retourner "8,5"
+  cas t = "mixte" ou t = "axe"
+    retourner "10,4,2,4"
+  fincas
+  locale l = {}
+  pour chaque x dans decouper(t, "-")
+    locale n = nombre(rogner(x))
+    si n <> nul
+      inserer chaine(n) dans l
+    finsi
+  suivant
+  si taille(l) = 1
+    inserer l[1] dans l
+  finsi
+retourner joindre(l, ",")
+
+fonction NB_XML(t)
+  t = remplacertexte(chaine(t), "&", "&amp;")
+  t = remplacertexte(t, "<", "&lt;")
+  t = remplacertexte(t, ">", "&gt;")
+retourner remplacertexte(t, car(34), "&quot;")
+
+fonction NB_NUM(v)
+retourner chaine(arrondi(v, 2))
+
+&& style d'un segment : numéro (dans styles, à partir de 0) ou table
+fonction NB_STYLE(st, styles)
+  si st = nul
+    st = 0
+  finsi
+  si type(st) = "nombre"
+    si styles <> nul et st >= 0 et st < taille(styles)
+      retourner styles[st + 1]
+    finsi
+    retourner {}
+  finsi
+  si type(st) = "table"
+    retourner st
+  finsi
+retourner {}
+
+fonction NB_EST_STYLE(x)
+  && table de propriétés (pas une liste de points)
+retourner type(x) = "table" et taille(x) = 0 et nbelements(x) > 0
+
+fonction NB_POINT(r, pts)
+  si type(r) = "table"
+    retourner {x = r[1], y = r[2]}
+  finsi
+  si type(r) = "nombre" et pts <> nul et r >= 0 et r < taille(pts)
+    locale p = pts[r + 1]
+    retourner {x = p[1], y = p[2]}
+  finsi
+  erreur "afficher_forme : point " + chaine(r) + " inconnu (points numérotés à partir de 0)"
+retourner nul
+
+fonction NB_ATTRS_TRAIT(st)
+  locale c = NB_COULEUR(st.couleur, "noir")
+  locale ep = sisinon(st.epaisseur = nul, 1.5, st.epaisseur)
+  locale r = " stroke=" + car(34) + c.c + car(34) + " stroke-width=" + car(34) + NB_NUM(ep) + car(34)
+  si c.a < 1
+    r = r + " stroke-opacity=" + car(34) + NB_NUM(c.a) + car(34)
+  finsi
+  locale tr = st.trait
+  si tr = nul
+    tr = st.type
+  finsi
+  locale d = NB_TRAIT(tr)
+  si d <> ""
+    r = r + " stroke-dasharray=" + car(34) + d + car(34)
+  finsi
+  locale fv = st.remplissage
+  si fv = nul
+    fv = st.fond
+  finsi
+  locale f = NB_COULEUR(fv, "0")
+  r = r + " fill=" + car(34) + f.c + car(34)
+  si f.c <> "none" et f.a < 1
+    r = r + " fill-opacity=" + car(34) + NB_NUM(f.a) + car(34)
+  finsi
+  si st.opacite <> nul
+    r = r + " opacity=" + car(34) + NB_NUM(st.opacite) + car(34)
+  finsi
+retourner {attrs = r, plein = f.c <> "none"}
+
+procedure AFFICHER_FORME(formes)
+  si formes = nul
+    formes = {}
+  finsi
+  locale larg = sisinon(formes.largeur = nul, 640, formes.largeur)
+  locale haut = sisinon(formes.hauteur = nul, 360, formes.hauteur)
+  locale cam = {x = NB_VUE.x, y = NB_VUE.y}
+  si formes.camera <> nul
+    cam = {x = formes.camera[1], y = formes.camera[2]}
+  finsi
+  locale z = NB_VUE.zoom
+  si formes.zoom <> nul
+    z = formes.zoom
+  finsi
+  locale aj = NB_VUE.ajuste
+  si formes.ajuste <> nul
+    aj = formes.ajuste
+  finsi
+  && une seule forme peut être donnée sans accolades de plus
+  locale liste = formes
+  si taille(formes) > 0 et type(formes[1]) = "table" et taille(formes[1]) > 0 et type(formes[1][1]) = "table" ;
+     et taille(formes[1][1]) > 0 et type(formes[1][1][1]) = "nombre"
+    liste = {formes}
+  finsi
+  && éléments : {genre = "trace", pts = {…}, st} ou {genre = "texte", p, t, corps, st}
+  locale elems = {}
+  pour k = 1 a taille(liste)              && options (largeur…) hors de la liste
+    locale f = liste[k]
+    si type(f) <> "table"
+      boucler
+    finsi
+    locale pts = f.points
+    si pts = nul
+      pts = f[1]
+    finsi
+    locale segs = f.segments
+    si segs = nul
+      segs = f[2]
+    finsi
+    locale styles = f.styles
+    si styles = nul
+      styles = f[3]
+    finsi
+    si segs = nul
+      segs = {}
+    finsi
+    pour chaque sg dans segs
+      si type(sg) <> "table" ou taille(sg) = 0
+        boucler
+      finsi
+      si taille(sg) >= 2 et type(sg[2]) = "chaine"
+        && texte : {m, "texte", [corps], [style]}
+        locale st = NB_STYLE(sg[4], styles)
+        locale corps = sg[3]
+        si type(corps) = "table"
+          st = NB_STYLE(corps, styles)
+          corps = nul
+        finsi
+        si corps = nul
+          corps = st.corps
+        finsi
+        si corps = nul
+          corps = NB_CORPS
+        finsi
+        NB_CORPS = corps
+        inserer {genre = "texte", p = NB_POINT(sg[1], pts), t = sg[2], corps = corps, st = st} dans elems
+      sinon
+        locale st = {}
+        locale n = taille(sg)
+        si type(sg[n]) = "nombre" ou NB_EST_STYLE(sg[n])
+          st = NB_STYLE(sg[n], styles)
+          n -= 1
+        sinon
+          st = NB_STYLE(0, styles)
+        finsi
+        pour i = 1 a n
+          locale ligne = sg[i]
+          si type(ligne) = "table"
+            locale l = {}
+            pour chaque r dans ligne
+              inserer NB_POINT(r, pts) dans l
+            suivant
+            inserer {genre = "trace", pts = l, st = st} dans elems
+          finsi
+        suivant
+      finsi
+    suivant
+  suivant
+  && échelle et centre : vue (caméra, zoom) ou ajustée à la zone de dessin
+  locale ech = z
+  locale cx = cam.x
+  locale cy = cam.y
+  si aj
+    locale x0 = nul, y0 = nul, x1 = nul, y1 = nul
+    pour chaque e dans elems
+      locale lp = sisinon(e.genre = "texte", {e.p}, e.pts)
+      pour chaque p dans lp
+        si x0 = nul
+          x0 = p.x
+          x1 = p.x
+          y0 = p.y
+          y1 = p.y
+        finsi
+        x0 = min(x0, p.x)
+        x1 = max(x1, p.x)
+        y0 = min(y0, p.y)
+        y1 = max(y1, p.y)
+      suivant
+    suivant
+    si x0 <> nul
+      locale m = 16
+      locale sx = sisinon(x1 > x0, (larg - 2 * m) / (x1 - x0), 1e9)
+      locale sy = sisinon(y1 > y0, (haut - 2 * m) / (y1 - y0), 1e9)
+      locale s0 = min(sx, sy)
+      si s0 >= 1e9
+        s0 = 1
+      finsi
+      ech = s0 * z
+      cx = ((x0 + x1) / 2 + cam.x) * ech
+      cy = ((y0 + y1) / 2 + cam.y) * ech
+    finsi
+  sinon
+    cx = cam.x * z
+    cy = cam.y * z
+    ech = z
+  finsi
+  locale o = {"<svg xmlns=" + car(34) + "http://www.w3.org/2000/svg" + car(34) + " width=" + car(34) + larg + car(34) + ;
+              " height=" + car(34) + haut + car(34) + " viewBox=" + car(34) + "0 0 " + larg + " " + haut + car(34) + ">"}
+  si formes.fond <> nul
+    locale fd = NB_COULEUR(formes.fond, "blanc")
+    inserer "<rect x=" + car(34) + "0" + car(34) + " y=" + car(34) + "0" + car(34) + " width=" + car(34) + larg + car(34) + ;
+            " height=" + car(34) + haut + car(34) + " fill=" + car(34) + fd.c + car(34) + "/>" dans o
+  finsi
+  pour chaque e dans elems
+    si e.genre = "texte"
+      locale c = NB_COULEUR(e.st.couleur, "noir")
+      locale al = minuscule(chaine(sisinon(e.st.alignement = nul, "gauche", e.st.alignement)))
+      locale anc = sisinon(al = "centre", "middle", sisinon(al = "droite", "end", "start"))
+      locale sx2 = larg / 2 + e.p.x * ech - cx
+      locale sy2 = haut / 2 - e.p.y * ech + cy
+      inserer "<text x=" + car(34) + NB_NUM(sx2) + car(34) + " y=" + car(34) + NB_NUM(sy2) + car(34) + ;
+              " font-size=" + car(34) + NB_NUM(e.corps) + car(34) + " fill=" + car(34) + c.c + car(34) + ;
+              sisinon(c.a < 1, " fill-opacity=" + car(34) + NB_NUM(c.a) + car(34), "") + ;
+              " text-anchor=" + car(34) + anc + car(34) + ">" + NB_XML(e.t) + "</text>" dans o
+    sinon
+      locale ps = {}
+      pour chaque p dans e.pts
+        inserer NB_NUM(larg / 2 + p.x * ech - cx) + "," + NB_NUM(haut / 2 - p.y * ech + cy) dans ps
+      suivant
+      si taille(ps) >= 2
+        locale a = NB_ATTRS_TRAIT(e.st)
+        inserer "<" + sisinon(a.plein, "polygon", "polyline") + " points=" + car(34) + joindre(ps, " ") + car(34) + ;
+                a.attrs + " stroke-linejoin=" + car(34) + "round" + car(34) + " stroke-linecap=" + car(34) + "round" + ;
+                car(34) + "/>" dans o
+      finsi
+    finsi
+  suivant
+  inserer "</svg>" dans o
+  NB_EMETTRE({genre = "forme", svg = joindre(o, ""), largeur = larg, hauteur = haut})
 retourner

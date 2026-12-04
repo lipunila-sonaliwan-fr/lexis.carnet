@@ -179,7 +179,8 @@ procedure LANCER_CELLULE(c)
   locale u = UIC[c.id]
   c.sorties = {}
   si u <> nul
-    SORTIES_VIDER(u)
+    && les anciennes sorties restent affichées jusqu'à leur remplacement (pas de clignotement)
+    SORTIES_DIFFERER(u)
     essayer
       u.ed:diagnostics({})
     capturer e
@@ -190,6 +191,7 @@ procedure LANCER_CELLULE(c)
     && erreur de syntaxe : la cellule n'est pas envoyée au noyau
     c.etat = ""
     SORTIE_RECUE(c.id, {genre = "erreur", texte = prep.erreur, ligne = prep.ligne})
+    SORTIES_FINIES(c.id)
     MAJ_ENTETE(c)
     ANNULER_FILE()
     MARQUER_MODIFIE()
@@ -518,9 +520,18 @@ procedure NOYAU_FIN_CELLULE(r)
     ERREUR_CELLULE(c, chaine(trace))
     ANNULER_FILE()
   finsi
+  SORTIES_FINIES(c.id)
   MAJ_ENTETE(c)
   MARQUER_MODIFIE()
   NOYAU_ETAT("prêt")
+retourner
+
+&& fin d'exécution : les anciennes sorties non remplacées disparaissent
+procedure SORTIES_FINIES(id)
+  locale u = UIC[id]
+  si u <> nul
+    SORTIES_PURGER(u)
+  finsi
 retourner
 
 procedure NOYAU_DEMANDE(invite)
@@ -586,6 +597,7 @@ procedure NOYAU_FIN(ev)
         msg = "Le noyau s'est arrêté : " + chaine(ev.message)
       finsi
       SORTIE_RECUE(c.id, {genre = "erreur", texte = msg, ligne = 0})
+      SORTIES_FINIES(c.id)
       c.etat = ""
       MAJ_ENTETE(c)
     finsi

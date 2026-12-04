@@ -140,7 +140,61 @@ les cellules.
 | `afficher_graphe_table(lignes, categorie, valeurs, [genre], [titre])` | graphe d'un résultat de requête |
 | `afficher_md(texte)` | Markdown |
 | `afficher_sql(requete, [paramètres…])` | grille du résultat d'une requête DuckDB |
+| `afficher_forme{forme, …}` | dessin : lignes brisées, surfaces et textes (voir *Dessiner des formes*) |
+| `camera(x, y)` · `zoom(n)` · `ajuste([vrai\|faux])` | vue des formes suivantes |
 | `saisir("Question ?")` | boîte de saisie |
+
+### Dessiner des formes
+
+```
+afficher_forme{ forme1, forme2, …, [largeur = 640, hauteur = 360, fond = "blanc",
+                                    camera = {x, y}, zoom = n, ajuste = vrai] }
+forme    = { points, segments, styles }        (ou {points = …, segments = …, styles = …})
+points   = { {x0, y0}, {x1, y1}, …, {xn, yn} }
+segments = { segment, segment, … }
+segment  = { {a0, a1, …, an}, {b0, b1, …, bn}, …, [style] }   lignes brisées de points
+         | { m, "texte", [corps], [style] }                   texte au point m
+styles   = { style0, style1, …, stylen }
+style    = numéro dans styles (0, 1, … ; 0 par défaut) | { propriété = valeur, … }
+```
+
+- **Plan orthonormé** : `(0, 0)` au centre de la zone de dessin, `x` croît vers la droite, `y` vers
+  le haut ; une unité vaut un pixel au zoom 1. La zone mesure 640 × 360 pixels par défaut
+  (`largeur`, `hauteur`).
+- Dans un segment, un point est désigné par son **numéro** dans `points` (le premier est `0`) ou
+  écrit en clair, `{x, y}`. Une ligne qui revient à son premier point est fermée (`{0, 1, 2, 0}`).
+- Un segment texte `{m, "texte", [corps]}` écrit le texte à partir du point `m` (ligne de base,
+  à gauche ; propriété `alignement`) ; sans `corps`, c'est le dernier corps employé, au départ
+  la taille usuelle du texte d'une cellule (13 pixels).
+- Une seule forme peut s'écrire sans accolades de plus : `afficher_forme{points, segments, styles}`.
+
+| Propriété | Valeurs | Défaut |
+| --- | --- | --- |
+| `couleur` | nom (`noir`, `blanc`, `rouge`, `vert`, `bleu`, `jaune`, `orange`, `violet`, `rose`, `gris`, `grisclair`, `grisfonce`, `marron`, `cyan`, `magenta`, `turquoise`, `or`, `argent`, `bleuciel`, `bleumarine`, `vertclair`, `vertfonce`, `bordeaux`, `beige`, `indigo`, `olive`, `saumon`), `"#f00"`, `"#ff0000"`, `"#ff000080"`, `"rgb(255,0,0)"`, `"rgba(255,0,0,0.5)"`, `"rgba(#ff0000,0.5)"` ; tout autre nom de couleur CSS | `noir` |
+| `epaisseur` | épaisseur du trait, en pixels | `1.5` |
+| `trait` (ou `type`) | `1` ou `"continu"` ; motif en pixels plein-vide-plein… : `"1-1"`, `"2-5-3-1"` ; `"pointille"` (`1-3`), `"tirets"` (`8-5`), `"mixte"` (`10-4-2-4`) | continu |
+| `remplissage` | `0` (sans) ou une couleur : la ligne brisée est fermée et remplie | `0` |
+| `opacite` | de `0` (invisible) à `1` | `1` |
+| `corps` | taille des textes, en pixels | dernier employé |
+| `alignement` | textes : `gauche`, `centre`, `droite` | `gauche` |
+
+La **vue** s'applique aux formes affichées ensuite, d'une cellule à l'autre (jusqu'au
+redémarrage du noyau) ; les mêmes réglages en clés de `afficher_forme` ne valent que pour lui :
+
+- `camera(x, y)` : le point `(x, y)` vient au centre de la zone (`camera()` : retour en `(0, 0)`) ;
+- `zoom(n)` : les coordonnées des tracés et de la caméra sont multipliées par `n` (`zoom()` : 1) ;
+  épaisseurs et corps des textes ne changent pas ;
+- `ajuste()` : le dessin est mis à l'échelle de la zone, proportions gardées (le zoom et la
+  caméra s'appliquent ensuite) ; `ajuste(faux)` l'annule.
+
+```
+afficher_forme{ { {{-150, -80}, {150, -80}, {0, 110}},
+                  { {{0, 1, 2, 0}, 1}, {{0, 2}, {couleur = "bleu", trait = "2-5-3-1"}}, {2, "sommet", 16} },
+                  { {couleur = "rouge"}, {couleur = "rgba(#00aa00,0.8)", epaisseur = 3, remplissage = "jaune"} } } }
+```
+
+Le dessin est produit en SVG par le noyau : il est enregistré avec le carnet et repris tel quel
+par les exports HTML, Markdown (fichier `.svg`) et PDF.
 
 Une **cellule SQL** exécute ses instructions (séparées par `;` en fin de ligne) et affiche le
 résultat de la dernière. Les tables créées sont visibles du code (`requete(...)`) et inversement.
@@ -156,8 +210,8 @@ s'affiche avec la ligne de la cellule et la pile d'appels traduite (« ligne 2 d
 
 *Fichier › Exporter* :
 
-- **HTML** : page autonome (styles intégrés, graphes en SVG), lisible dans tout navigateur ;
-- **Markdown** : texte, code et résultats ; les graphes sont écrits en `.svg` à côté du `.md` ;
+- **HTML** : page autonome (styles intégrés, graphes et formes en SVG), lisible dans tout navigateur ;
+- **Markdown** : texte, code et résultats ; les graphes et les formes sont écrits en `.svg` à côté du `.md` ;
 - **PDF** : le Markdown mis en page par le paquet `publication` (A4, pied de page numéroté) ;
 - **programme `.prg`** : le code des cellules dans l'ordre, les textes en commentaires, les
   procédures à la fin et des versions console de `afficher…` : le carnet devient un programme.

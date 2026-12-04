@@ -57,7 +57,7 @@ texte de la cellule (`?`).
 | --- | --- |
 | `NB:pret` | prêt ; la demande de saisie qui suit vient du noyau |
 | `NB:debut:<ident>` | début d'exécution |
-| `NB:sortie:<json>` | sortie enrichie : `valeur`, `table`, `graphe`, `markdown` |
+| `NB:sortie:<json>` | sortie enrichie : `valeur`, `table`, `graphe`, `markdown`, `forme` (SVG) |
 | `NB:fin:<ident>:ok:<secondes>` | fin normale |
 | `NB:fin:<ident>:erreur:<json>` | fin en erreur : `pileerreur()` (message et pile d'appels) |
 
@@ -105,6 +105,15 @@ Chaque fichier généré a sa **carte** : ligne du fichier → ligne de la cellu
   (ascenseur au-delà de `hauteurmax`).
 - Grilles et graphes : `ui.grille`, `ui.graphe` ; une grille sans rien à faire défiler laisse la
   molette au panneau.
+- Formes : `afficher_forme` est calculé dans le noyau (plan orthonormé → pixels, styles, vue
+  `camera` / `zoom` / `ajuste` gardée dans `NB_VUE`) qui envoie le **SVG** ; le carnet l'affiche
+  dans une `ui.toile{mode = "lecture"}` à la taille du dessin (la molette passe au panneau) et
+  les exports l'écrivent tel quel.
+- **Pas de clignotement** : à la réexécution d'une cellule (par le carnet ou le planificateur),
+  ses anciennes sorties restent affichées (`SORTIES_DIFFERER`) ; chaque nouvelle sortie reprend
+  dans l'ordre le contrôle de même sorte (texte, Markdown, étiquette, forme : valeur remplacée
+  sur place) et le reste n'est détruit qu'à la fin de l'exécution (`SORTIES_PURGER`). La
+  cellule ne se replie donc plus pour se redéployer aussitôt.
 - La sortie texte est mise en tampon et affichée par paquets (minuterie de 120 ms) : mille
   lignes de `?` ne provoquent pas mille mises en page.
 - Une insertion en fin de carnet ajoute un bloc ; une insertion au milieu ou un déplacement

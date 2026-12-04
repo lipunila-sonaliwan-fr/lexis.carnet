@@ -152,7 +152,15 @@
     },
     {
       "genre": "markdown",
-      "source": "## 5. Les erreurs\n\nUne erreur s'affiche sous la cellule, avec **la ligne de la cellule** et la pile d'appels ;\nla ligne fautive est soulignée dans l'éditeur."
+      "source": "## 5. Dessiner\n\n`afficher_forme` trace des lignes brisées, des surfaces et des textes sur un plan orthonormé : `(0, 0)` au centre, `y` vers le haut. Une forme réunit ses **points**, ses **segments** (des numéros de points, à partir de 0) et ses **styles**."
+    },
+    {
+      "genre": "code",
+      "source": "&& un triangle rempli, une arête en tirets, un texte au sommet\nafficher_forme{ { {{-150, -80}, {150, -80}, {0, 110}},\n                  { {{0, 1, 2, 0}, 1}, {{0, 2}, {couleur = \"bleu\", trait = \"2-5-3-1\"}}, {2, \" sommet\", 16} },\n                  { {couleur = \"rouge\"}, {couleur = \"vertfonce\", epaisseur = 3, remplissage = \"rgba(255,215,0,0.4)\"} } } }\n\n&& une courbe mise à l'échelle de la zone\npts = {}\nligne = {}\npour i = 0 a 100\n  inserer {i / 10, sin(i / 10)} dans pts\n  inserer i dans ligne\nsuivant\najuste()\nafficher_forme{ {pts, {{ligne, {couleur = \"#3b82f6\", epaisseur = 2}}}, {}}, hauteur = 200 }\najuste(faux)"
+    },
+    {
+      "genre": "markdown",
+      "source": "## 6. Les erreurs\n\nUne erreur s'affiche sous la cellule, avec **la ligne de la cellule** et la pile d'appels ;\nla ligne fautive est soulignée dans l'éditeur."
     },
     {
       "genre": "code",

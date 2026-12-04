@@ -1,0 +1,43 @@
+{
+  "format": "lexis-carnet",
+  "version": 1,
+  "metadonnees": {
+    "titre": "Nouveau carnet",
+    "cree": "2026-12-02 09:14:02",
+    "modifie": "2026-12-04 14:55:02"
+  },
+  "cellules": [
+    {
+      "genre": "planif",
+      "source": "&& Planificateur : ce code est lancé en tâche de fond, sur un noyau dédié, à\n&& la période choisie, quand la cellule est masquée et sa case cochée.\n&& executer_cellule(n) : exécute la cellule [n] ; executer_depuis(n) : de [n] à la fin.\n&& Seules les cellules de code ou SQL masquées s'exécutent (les autres : sans effet).\n",
+      "masquee": true,
+      "export": false,
+      "intervalle": "+1min",
+      "compteur": 0,
+      "sorties": []
+    },
+    {
+      "genre": "markdown",
+      "source": "# Retrouver une ligne en erreur dans un fichier parquet\nDichotomie (à défaut d'autre moyen)"
+    },
+    {
+      "genre": "code",
+      "source": "&& Création de la base DuckDB\nbdd = \"/Users/jihem/demo/\"\neff = faux\nsi (eff)\n  pour chaque fic dans { \"parquet-err.duckdb\", \"parquet-err.duckdb.wal\" }\n    chm = bdd + fic\n    si fichier.existe(chm)\n      fichier.supprimer(chm)\n    finsi\n  finpour \nfinsi\nouvrirbase(bdd + \"parquet-err.duckdb\")   \n",
+      "compteur": 39,
+      "duree": 0.001,
+      "sorties": []
+    },
+    {
+      "genre": "code",
+      "source": "&& Recherche de la prenière ligne en anomalie\nmin = 9144593\nmax = 9357812\n\ntantque max-min > 1\n  val = entier((max-min)/2)+min\n  req = remplacertexte([[\n  drop table if exists char_values_trans;\n  create table char_values_trans as select * from read_parquet('/Users/jihem/demo/parquet-err.parquet') limit {val};\n  ]],\"{val}\", val)\n  essayer\n    sql req\n    min = val\n  capturer err\n    max = val\n  finessayer\n  ? val\nfintantque\n? req\n",
+      "compteur": 0,
+      "sorties": []
+    },
+    {
+      "genre": "sql",
+      "source": "-- Vérification\ndrop table if exists char_values_trans;\ncreate table char_values_trans as select * from read_parquet('/Users/jihem/demo/parquet-err.parquet') \nlimit 9160001; -- ligne de l'erreur\n",
+      "compteur": 0,
+      "sorties": []
+    }
+  ]
+}

@@ -170,10 +170,12 @@ procedure PLANIF_RESTITUER
       c.etat = ""
       locale u = UIC[c.id]
       si u <> nul
-        SORTIES_VIDER(u)
+        && résultat d'avant remis à la place de l'exécution interrompue, sans clignotement
+        SORTIES_DIFFERER(u)
         pour chaque s dans c.sorties
           SORTIE_CONTROLE(u, s)
         suivant
+        SORTIES_PURGER(u)
       finsi
       MAJ_ENTETE(c)
     finsi
@@ -223,9 +225,10 @@ procedure PLANIF_LANCER
   si prep.erreur <> nul
     c.sorties = {}
     si u <> nul
-      SORTIES_VIDER(u)
+      SORTIES_DIFFERER(u)
     finsi
     SORTIE_RECUE(c.id, {genre = "erreur", texte = prep.erreur, ligne = prep.ligne})
+    SORTIES_FINIES(c.id)
     PLANIF_REPROGRAMMER(c)
     PLANIF_ENTETE()
     retourner
@@ -248,7 +251,7 @@ fonction PLANIF_EMPILER(c)
   c.sorties = {}
   locale u = UIC[c.id]
   si u <> nul
-    SORTIES_VIDER(u)
+    SORTIES_DIFFERER(u)                 && anciennes sorties gardées jusqu'à leur remplacement
   finsi
   c.etat = "cours"
   MAJ_ENTETE(c)
@@ -440,6 +443,7 @@ procedure PLANIF_FIN_CELLULE(r)
   si c.genre = "planif"
     PLANIF_REPROGRAMMER(c)
   finsi
+  SORTIES_FINIES(c.id)
   MAJ_ENTETE(c)
   PLANIF_ENTETE()
 retourner
@@ -531,9 +535,10 @@ fonction PLANIF_REPONSE(q)
     si prep.erreur <> nul
       c.sorties = {}
       si u <> nul
-        SORTIES_VIDER(u)
+        SORTIES_DIFFERER(u)
       finsi
       SORTIE_RECUE(c.id, {genre = "erreur", texte = prep.erreur, ligne = prep.ligne})
+      SORTIES_FINIES(c.id)
       PLANIF_NOTE("executer_cellule(" + chaine(n) + ") : erreur de syntaxe dans la cellule [" + chaine(n) + "]")
       retourner "§refus"
     finsi
