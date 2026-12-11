@@ -1,11 +1,12 @@
 ```
-   _._
- o|- -|o This file is licensed under CC BY-NC-SA 4.0 international license.
-  ( l )  To view a copy of this license, visit http://creativecommons.org/licenses/by-nc-sa/4.0/
-    =    Author: jean-marc "jihem" quere 2026
+   _._   
+ o|- -|o This project is licensed under CC BY-NC-SA 4.0 international license.
+  ( l )  http://sonaliwan.fr - SIRET 13033319800013
+    =    Author: jean-marc "jihem" quere 2026          
 ```
+> L'usage commercial n'est pas couvert par cette licence, contactez **metalab (at) sonaliwan.fr**.
 
-[![rag](ressources/carnet.png)](https://lipunila.sonaliwan.fr)
+[![carnet](ressources/carnet.png)](https://lipunila.sonaliwan.fr)
 # Carnet Lexis+
 
 Carnets interactifs pour Lexis+, à la manière de Jupyter. Un carnet (`.lxnb`) mélange :
@@ -280,10 +281,6 @@ est sa case d'activation (absent : cochée).
 | `exemples/*.lxnb` | carnet de découverte et aide-mémoire (déjà exécutés) |
 
 Voir `ARCHITECTURE.md` pour le fonctionnement interne.
-
-## Licence
-
-CC BY-NC-SA 4.0 - jean-marc "jihem" quere 2026
 
 ### Encore une chose !
 Un p'tit geste qui peut - grandement - nous aider... \[La caféïne c'est important pour une équipe de neuro-atypiques : TSA, TDAH, TAG, HPI et/ou THPI (membres de **mensa.fr** et de **triplenine.org**).\]
